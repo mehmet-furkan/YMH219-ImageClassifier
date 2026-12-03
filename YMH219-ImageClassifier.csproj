@@ -18,4 +18,9 @@
     <PackageReference Include="SciSharp.TensorFlow.Redist" Version="2.11.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Hazır eğitilmiş model: 5 çiçek türü, tools/veri-hazirla.ps1 verisiyle eğitildi -->
+    <None Include="Model\model.zip" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
