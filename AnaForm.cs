@@ -32,7 +32,7 @@ public partial class AnaForm : Form
     // Komut satırı görüntüsü Load'da değil Shown'da açılır: Load'da gösterilen MessageBox formun arkasında kalıyordu.
     private async void AnaForm_Shown(object? sender, EventArgs e)
     {
-        await ModeliYukleAsync(Siniflandirici.VarsayilanModelYolu);
+        await AcilisModeliniYukleAsync();
         if (_acilisGoruntusu is not null)
             await GoruntuAcAsync(_acilisGoruntusu);
     }
@@ -46,12 +46,48 @@ public partial class AnaForm : Form
 
     // ---------------------------------------------------------------- model
 
-    private async Task ModeliYukleAsync(string modelYolu)
+    /// <summary>
+    /// Açılışta önce kullanıcının eğittiği model, yoksa hazır model yüklenir.
+    /// Kullanıcı modeli bozuksa hazır modele düşülür; hiçbiri yüklenemezse uygulama çökmez, tahmin kapalı kalır.
+    /// </summary>
+    private async Task AcilisModeliniYukleAsync()
     {
+        var yol = Siniflandirici.VarsayilanModelYolu;
+        if (await ModeliYukleAsync(yol) || yol == Siniflandirici.HazirModelYolu)
+            return;
+        await ModeliYukleAsync(Siniflandirici.HazirModelYolu);
+    }
+
+    /// <summary>Modeli arka planda yükler. Başarısızsa uyarı gösterir, tahmin düğmesini pasif yapar ve false döner.</summary>
+    private async Task<bool> ModeliYukleAsync(string modelYolu)
+    {
+        btnGoruntuSec.Enabled = false;
         lblModelDurumu.Text = "Model: yükleniyor…";
-        await Task.Run(() => _siniflandirici.Yukle(modelYolu)); // TensorFlow ilk yüklemede birkaç saniye sürer
+        lblDurum.Text = "Model yükleniyor…";
+        try
+        {
+            await Task.Run(() => _siniflandirici.Yukle(modelYolu)); // TensorFlow ilk yüklemede birkaç saniye sürer
+        }
+        catch (ModelBulunamadiException ex)
+        {
+            // Önceden yüklü bir model varsa (ör. eğitimden sonra yeniden yükleme) o kullanılmaya devam eder.
+            btnGoruntuSec.Enabled = _siniflandirici.Yuklendi;
+            lblModelDurumu.Text = _siniflandirici.Yuklendi ? ModelDurumMetni() : "Model: yüklenemedi";
+            lblDurum.Text = "Model yüklenemedi: " + ex.DosyaYolu;
+            MessageBox.Show(this,
+                $"{ex.Message}\n\n{ex.DosyaYolu}\n\n" +
+                (ex.InnerException is { } ic ? $"Ayrıntı: {ic.Message}\n\n" : "") +
+                "Tahmin yapmak için \"Eğitim\" sekmesinden bir model eğitin.",
+                "Model yüklenemedi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
         KategorileriHazirla(_siniflandirici.Kategoriler);
+        btnGoruntuSec.Enabled = true;
         lblModelDurumu.Text = ModelDurumMetni();
+        lblModelDurumu.ToolTipText = modelYolu;
+        lblDurum.Text = "Hazır. Bir görüntü seçin ya da pencereye sürükleyin.";
+        return true;
     }
 
     private string ModelDurumMetni()
@@ -92,6 +128,13 @@ public partial class AnaForm : Form
     {
         Siniflandirici.GoruntuyuDogrula(yol);
         GoruntuyuGoster(yol);
+        SonucuTemizle();
+
+        if (!_siniflandirici.Yuklendi)
+        {
+            lblDurum.Text = $"{Path.GetFileName(yol)} açıldı, ancak model yüklü olmadığı için tahmin yapılamadı.";
+            return;
+        }
 
         int no = ++_tahminNo;
         lblDurum.Text = $"{Path.GetFileName(yol)} sınıflandırılıyor…";
