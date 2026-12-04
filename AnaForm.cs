@@ -124,25 +124,51 @@ public partial class AnaForm : Form
     }
 
     /// <summary>Görüntüyü doğrular, gösterir ve (model yüklüyse) sınıflandırır.</summary>
+    /// <remarks>Hatalar burada yakalanır: olay işleyicileri async void olduğu için kaçan bir hata uygulamayı kapatır.</remarks>
     private async Task GoruntuAcAsync(string yol)
     {
-        Siniflandirici.GoruntuyuDogrula(yol);
-        GoruntuyuGoster(yol);
-        SonucuTemizle();
-
-        if (!_siniflandirici.Yuklendi)
-        {
-            lblDurum.Text = $"{Path.GetFileName(yol)} açıldı, ancak model yüklü olmadığı için tahmin yapılamadı.";
-            return;
-        }
-
         int no = ++_tahminNo;
-        lblDurum.Text = $"{Path.GetFileName(yol)} sınıflandırılıyor…";
-        var sonuc = await Task.Run(() => _siniflandirici.Tahmin(yol));
-        if (no != _tahminNo) return;
+        try
+        {
+            Siniflandirici.GoruntuyuDogrula(yol); // geçersizse önceki görüntü ekranda kalır
+            GoruntuyuGoster(yol);
+            SonucuTemizle();
 
-        SonucuGoster(sonuc);
-        lblDurum.Text = sonuc.ToString();
+            if (!_siniflandirici.Yuklendi)
+            {
+                lblDurum.Text = $"{Path.GetFileName(yol)} açıldı, ancak model yüklü olmadığı için tahmin yapılamadı.";
+                return;
+            }
+
+            lblDurum.Text = $"{Path.GetFileName(yol)} sınıflandırılıyor…";
+            var sonuc = await Task.Run(() => _siniflandirici.Tahmin(yol));
+            if (no != _tahminNo) return;
+
+            SonucuGoster(sonuc);
+            lblDurum.Text = sonuc.ToString();
+        }
+        catch (GecersizGoruntuException ex)
+        {
+            if (no != _tahminNo) return;
+            SonucuTemizle();
+            HataGoster("Geçersiz görüntü", $"Geçersiz görüntü: {Path.GetFileName(ex.DosyaYolu)} — {ex.Message}",
+                $"{ex.Message}\n\n{ex.DosyaYolu}");
+        }
+        catch (ModelBulunamadiException ex)
+        {
+            HataGoster("Model bulunamadı", "Model yüklenemedi: " + ex.DosyaYolu, $"{ex.Message}\n\n{ex.DosyaYolu}");
+        }
+        catch (SiniflandiriciException ex)
+        {
+            HataGoster("Tahmin yapılamadı", "Tahmin yapılamadı: " + ex.Message, ex.Message);
+        }
+    }
+
+    /// <summary>Hatayı hem durum çubuğuna yazar hem de kullanıcıya iletişim kutusuyla gösterir.</summary>
+    private void HataGoster(string baslik, string durumMetni, string mesaj)
+    {
+        lblDurum.Text = durumMetni;
+        MessageBox.Show(this, mesaj, baslik, MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     private void GoruntuyuGoster(string yol)
