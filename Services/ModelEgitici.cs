@@ -61,7 +61,13 @@ public class ModelEgitici
             LearningRate = 0.01f,
             ValidationSet = dogrulamaKumesi,
             WorkspacePath = CalismaKlasoru,
-            MetricsCallback = m => ilerleme?.Report(MetrigiYaz(m)),
+            // Fit tek bir uzun çağrıdır ve CancellationToken almaz. Eğitici her görüntüden / turdan sonra bu
+            // geri çağrıyı çalıştırdığı için iptal burada denetlenir; atılan hata Fit'i yarıda keser.
+            MetricsCallback = m =>
+            {
+                iptal.ThrowIfCancellationRequested();
+                ilerleme?.Report(MetrigiYaz(m));
+            },
         };
 
         // 3) Tahmin edilen anahtarı tekrar kategori adına çevir.

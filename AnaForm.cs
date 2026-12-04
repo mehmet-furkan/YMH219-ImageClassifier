@@ -12,6 +12,7 @@ public partial class AnaForm : Form
     private readonly Siniflandirici _siniflandirici = new();
     private readonly string? _acilisGoruntusu;
     private int _tahminNo; // art arda görüntü açılırsa eski tahminin sonucu yenisini ezmesin
+    private string? _acikGoruntu; // ekrandaki görüntü; model değişince yeniden sınıflandırılır
 
     // Olasılık tablosundaki her satır: kategori adı, çubuk, yüzde.
     private readonly List<(Label Ad, ProgressBar Cubuk, Label Yuzde)> _satirlar = [];
@@ -33,6 +34,7 @@ public partial class AnaForm : Form
     private async void AnaForm_Shown(object? sender, EventArgs e)
     {
         await AcilisModeliniYukleAsync();
+        EgitimDugmeleriniGuncelle();
         if (_acilisGoruntusu is not null)
             await GoruntuAcAsync(_acilisGoruntusu);
     }
@@ -87,6 +89,8 @@ public partial class AnaForm : Form
         lblModelDurumu.Text = ModelDurumMetni();
         lblModelDurumu.ToolTipText = modelYolu;
         lblDurum.Text = "Hazır. Bir görüntü seçin ya da pencereye sürükleyin.";
+        if (_acikGoruntu is { } acik && File.Exists(acik))
+            await GoruntuAcAsync(acik); // yeni modelin kategorileriyle tahmin yenilenir
         return true;
     }
 
@@ -132,6 +136,7 @@ public partial class AnaForm : Form
         {
             Siniflandirici.GoruntuyuDogrula(yol); // geçersizse önceki görüntü ekranda kalır
             GoruntuyuGoster(yol);
+            _acikGoruntu = yol;
             SonucuTemizle();
 
             if (!_siniflandirici.Yuklendi)
