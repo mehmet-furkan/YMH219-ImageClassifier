@@ -1,12 +1,193 @@
+using ImageClassifier.Models;
+using ImageClassifier.Services;
+
 namespace ImageClassifier;
 
 /// <summary>
-/// Ana pencere: görüntü seçme, tahmin sonucu ve model eğitimi.
+/// Ana pencere: görüntü seçme (düğme, sürükle-bırak ya da komut satırı), tahmin sonucu ve model durumu.
+/// İş mantığı Services katmanındadır; form yalnızca gösterir ve kullanıcı olaylarını iletir.
 /// </summary>
 public partial class AnaForm : Form
 {
-    public AnaForm()
+    private readonly Siniflandirici _siniflandirici = new();
+    private readonly string? _acilisGoruntusu;
+    private int _tahminNo; // art arda görüntü açılırsa eski tahminin sonucu yenisini ezmesin
+
+    // Olasılık tablosundaki her satır: kategori adı, çubuk, yüzde.
+    private readonly List<(Label Ad, ProgressBar Cubuk, Label Yuzde)> _satirlar = [];
+    private readonly Font _kalinYazi;
+
+    public AnaForm(string? acilisGoruntusu = null)
     {
         InitializeComponent();
+        _acilisGoruntusu = acilisGoruntusu;
+        _kalinYazi = new Font(Font, FontStyle.Bold);
+
+        // PictureBox.AllowDrop tasarımcıda görünmez; formun en büyük alanı resim kutusu olduğu için ona da bağlanır.
+        picGoruntu.AllowDrop = true;
+        picGoruntu.DragEnter += Goruntu_DragEnter;
+        picGoruntu.DragDrop += Goruntu_DragDrop;
+    }
+
+    // Komut satırı görüntüsü Load'da değil Shown'da açılır: Load'da gösterilen MessageBox formun arkasında kalıyordu.
+    private async void AnaForm_Shown(object? sender, EventArgs e)
+    {
+        await ModeliYukleAsync(Siniflandirici.VarsayilanModelYolu);
+        if (_acilisGoruntusu is not null)
+            await GoruntuAcAsync(_acilisGoruntusu);
+    }
+
+    private void AnaForm_FormClosed(object? sender, FormClosedEventArgs e)
+    {
+        picGoruntu.Image?.Dispose();
+        _siniflandirici.Dispose();
+        _kalinYazi.Dispose();
+    }
+
+    // ---------------------------------------------------------------- model
+
+    private async Task ModeliYukleAsync(string modelYolu)
+    {
+        lblModelDurumu.Text = "Model: yükleniyor…";
+        await Task.Run(() => _siniflandirici.Yukle(modelYolu)); // TensorFlow ilk yüklemede birkaç saniye sürer
+        KategorileriHazirla(_siniflandirici.Kategoriler);
+        lblModelDurumu.Text = ModelDurumMetni();
+    }
+
+    private string ModelDurumMetni()
+    {
+        var kaynak = _siniflandirici.ModelYolu == Siniflandirici.KullaniciModelYolu
+            ? "kendi eğittiğiniz model" : "hazır model";
+        return $"Model: {kaynak} — {_siniflandirici.Kategoriler.Count} kategori ({string.Join(", ", _siniflandirici.Kategoriler)})";
+    }
+
+    // ---------------------------------------------------------------- görüntü açma
+
+    private async void btnGoruntuSec_Click(object? sender, EventArgs e)
+    {
+        using var dlg = new OpenFileDialog
+        {
+            Title = "Sınıflandırılacak görüntüyü seçin",
+            Filter = "Görüntüler|" + string.Join(";", VeriSetiOkuyucu.Uzantilar.Select(u => "*" + u)) + "|Tüm dosyalar|*.*",
+        };
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+            await GoruntuAcAsync(dlg.FileName);
+    }
+
+    private void Goruntu_DragEnter(object? sender, DragEventArgs e)
+    {
+        // Yalnızca tek dosya kabul edilir; birden fazla dosya için toplu tahmin kullanılır.
+        e.Effect = e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: 1 }
+            ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    private async void Goruntu_DragDrop(object? sender, DragEventArgs e)
+    {
+        if (e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: 1 } dosyalar)
+            await GoruntuAcAsync(dosyalar[0]);
+    }
+
+    /// <summary>Görüntüyü doğrular, gösterir ve (model yüklüyse) sınıflandırır.</summary>
+    private async Task GoruntuAcAsync(string yol)
+    {
+        Siniflandirici.GoruntuyuDogrula(yol);
+        GoruntuyuGoster(yol);
+
+        int no = ++_tahminNo;
+        lblDurum.Text = $"{Path.GetFileName(yol)} sınıflandırılıyor…";
+        var sonuc = await Task.Run(() => _siniflandirici.Tahmin(yol));
+        if (no != _tahminNo) return;
+
+        SonucuGoster(sonuc);
+        lblDurum.Text = sonuc.ToString();
+    }
+
+    private void GoruntuyuGoster(string yol)
+    {
+        // Dosya kilitli kalmasın diye görüntü belleğe kopyalanır.
+        Bitmap kopya;
+        using (var akis = new FileStream(yol, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        using (var resim = Image.FromStream(akis))
+        {
+            kopya = new Bitmap(resim);
+            YonuDuzelt(resim, kopya);
+        }
+        var eski = picGoruntu.Image;
+        picGoruntu.Image = kopya;
+        eski?.Dispose();
+    }
+
+    /// <summary>Telefon fotoğraflarındaki EXIF yön bilgisine göre görüntüyü döndürür (yalnızca gösterim için).</summary>
+    private static void YonuDuzelt(Image kaynak, Bitmap hedef)
+    {
+        const int YonEtiketi = 0x0112;
+        if (!kaynak.PropertyIdList.Contains(YonEtiketi)) return;
+        var yon = kaynak.GetPropertyItem(YonEtiketi)?.Value?[0] ?? 1;
+        var donus = yon switch
+        {
+            3 => RotateFlipType.Rotate180FlipNone,
+            6 => RotateFlipType.Rotate90FlipNone,
+            8 => RotateFlipType.Rotate270FlipNone,
+            _ => RotateFlipType.RotateNoneFlipNone,
+        };
+        hedef.RotateFlip(donus);
+    }
+
+    // ---------------------------------------------------------------- sonuç gösterimi
+
+    /// <summary>Olasılık tablosunu modelin kategorilerine göre yeniden kurar (kategori başına bir satır).</summary>
+    private void KategorileriHazirla(IReadOnlyList<string> kategoriler)
+    {
+        tblOlasiliklar.SuspendLayout();
+        foreach (Control c in tblOlasiliklar.Controls.Cast<Control>().ToList()) c.Dispose();
+        tblOlasiliklar.Controls.Clear();
+        tblOlasiliklar.RowStyles.Clear();
+        _satirlar.Clear();
+
+        tblOlasiliklar.RowCount = kategoriler.Count + 1; // son satır boşluğu doldurur
+        for (int i = 0; i < kategoriler.Count; i++)
+        {
+            var ad = new Label { Name = $"lblKategori{i}", Text = kategoriler[i], AutoSize = true, Anchor = AnchorStyles.Left };
+            var cubuk = new ProgressBar { Name = $"prgKategori{i}", Maximum = 1000, Height = 18, Dock = DockStyle.Fill, Margin = new Padding(3, 7, 3, 7) };
+            var yuzde = new Label { Name = $"lblYuzde{i}", Text = "—", AutoSize = true, Anchor = AnchorStyles.Right };
+            tblOlasiliklar.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));
+            tblOlasiliklar.Controls.Add(ad, 0, i);
+            tblOlasiliklar.Controls.Add(cubuk, 1, i);
+            tblOlasiliklar.Controls.Add(yuzde, 2, i);
+            _satirlar.Add((ad, cubuk, yuzde));
+        }
+        tblOlasiliklar.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tblOlasiliklar.ResumeLayout();
+        SonucuTemizle();
+    }
+
+    /// <summary>Satırlar olasılığa göre büyükten küçüğe doldurulur; en olası kategori kalın yazılır.</summary>
+    private void SonucuGoster(TahminSonucu sonuc)
+    {
+        lblTahmin.Text = sonuc.Etiket;
+        lblGuven.Text = $"Güven: %{sonuc.Guven * 100:0.0}";
+        lblKararsiz.Visible = sonuc.Kararsiz;
+
+        for (int i = 0; i < _satirlar.Count && i < sonuc.Skorlar.Count; i++)
+        {
+            var (ad, cubuk, yuzde) = _satirlar[i];
+            var skor = sonuc.Skorlar[i];
+            ad.Text = skor.Kategori;
+            ad.Font = i == 0 ? _kalinYazi : Font;
+            cubuk.Value = Math.Clamp((int)Math.Round(skor.Olasilik * 1000), 0, 1000);
+            yuzde.Text = $"%{skor.Olasilik * 100:0.0}";
+        }
+    }
+
+    private void SonucuTemizle()
+    {
+        lblTahmin.Text = "—";
+        lblGuven.Text = "Güven: —";
+        lblKararsiz.Visible = false;
+        foreach (var (_, cubuk, yuzde) in _satirlar)
+        {
+            cubuk.Value = 0;
+            yuzde.Text = "—";
+        }
     }
 }
