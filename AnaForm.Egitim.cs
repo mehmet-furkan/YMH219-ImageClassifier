@@ -73,7 +73,7 @@ public partial class AnaForm
 
     private async void btnEgit_Click(object? sender, EventArgs e)
     {
-        if (_egitimOrnekleri is not { } ornekler || EgitimSuruyor) return;
+        if (_egitimOrnekleri is not { } ornekler || EgitimSuruyor || TopluSuruyor) return;
 
         _egitimIptal = new CancellationTokenSource();
         var iptal = _egitimIptal.Token;
@@ -185,14 +185,17 @@ public partial class AnaForm
     private void EgitimDugmeleriniGuncelle()
     {
         bool suruyor = EgitimSuruyor;
-        btnEgit.Enabled = !suruyor && _egitimOrnekleri is not null;
+        btnEgit.Enabled = !suruyor && !TopluSuruyor && _egitimOrnekleri is not null;
         btnIptal.Enabled = suruyor && !_egitimIptal!.IsCancellationRequested;
         btnVeriKlasoruSec.Enabled = txtVeriKlasoru.Enabled = nudTur.Enabled = !suruyor;
-        btnHazirModeleDon.Enabled = !suruyor && File.Exists(Siniflandirici.KullaniciModelYolu);
+        // Toplu tahmin sürerken model değiştirilmez: yarısı bir modelle, yarısı diğeriyle tahmin edilmesin.
+        btnHazirModeleDon.Enabled = !suruyor && !TopluSuruyor && File.Exists(Siniflandirici.KullaniciModelYolu);
+        TopluDugmeleriniGuncelle();
     }
 
     private void AnaForm_FormClosing(object? sender, FormClosingEventArgs e)
     {
+        _topluIptal?.Cancel(); // toplu tahmin sorulmadan durdurulur; sonuçları kaybolsa da model değişmez
         if (!EgitimSuruyor) return;
         var cevap = MessageBox.Show(this, "Eğitim sürüyor. Kapatırsanız eğitim iptal edilir ve model kaydedilmez.\n\nÇıkılsın mı?",
             "Eğitim sürüyor", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);

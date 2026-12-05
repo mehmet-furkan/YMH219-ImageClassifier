@@ -73,7 +73,12 @@ public sealed class Siniflandirici : IDisposable
         try
         {
             lock (_kilit)
+            {
+                // Toplu tahmin arka planda sürerken form kapanmış (motor kapatılmış) olabilir.
+                if (_motor is null)
+                    throw new SiniflandiriciException("Model kapatıldı.");
                 cikti = _motor.Predict(new GoruntuVerisi { GoruntuYolu = goruntuYolu });
+            }
         }
         catch (Exception ex) when (ex is not SiniflandiriciException)
         {
@@ -117,6 +122,10 @@ public sealed class Siniflandirici : IDisposable
 
     public void Dispose()
     {
-        lock (_kilit) _motor?.Dispose();
+        lock (_kilit)
+        {
+            _motor?.Dispose();
+            _motor = null;
+        }
     }
 }

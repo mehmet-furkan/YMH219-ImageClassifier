@@ -5,6 +5,7 @@ namespace ImageClassifier;
 
 /// <summary>
 /// Ana pencere: görüntü seçme (düğme, sürükle-bırak ya da komut satırı), tahmin sonucu ve model durumu.
+/// Komut satırında ya da sürükle-bırakta klasör verilirse toplu tahmin yapılır.
 /// İş mantığı Services katmanındadır; form yalnızca gösterir ve kullanıcı olaylarını iletir.
 /// </summary>
 public partial class AnaForm : Form
@@ -28,6 +29,10 @@ public partial class AnaForm : Form
         picGoruntu.AllowDrop = true;
         picGoruntu.DragEnter += Goruntu_DragEnter;
         picGoruntu.DragDrop += Goruntu_DragDrop;
+
+        // Toplu tahminde satırlar saniyede onlarca gelir; çift tamponlama listenin titremesini önler.
+        typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?.SetValue(lstToplu, true);
     }
 
     // Komut satırı görüntüsü Load'da değil Shown'da açılır: Load'da gösterilen MessageBox formun arkasında kalıyordu.
@@ -35,7 +40,10 @@ public partial class AnaForm : Form
     {
         await AcilisModeliniYukleAsync();
         EgitimDugmeleriniGuncelle();
-        if (_acilisGoruntusu is not null)
+        if (_acilisGoruntusu is null) return;
+        if (Directory.Exists(_acilisGoruntusu))
+            await TopluTahminAsync(_acilisGoruntusu);
+        else
             await GoruntuAcAsync(_acilisGoruntusu);
     }
 
@@ -116,15 +124,18 @@ public partial class AnaForm : Form
 
     private void Goruntu_DragEnter(object? sender, DragEventArgs e)
     {
-        // Yalnızca tek dosya kabul edilir; birden fazla dosya için toplu tahmin kullanılır.
+        // Tek dosya ya da tek klasör kabul edilir; klasör bırakılırsa toplu tahmin yapılır.
         e.Effect = e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: 1 }
             ? DragDropEffects.Copy : DragDropEffects.None;
     }
 
     private async void Goruntu_DragDrop(object? sender, DragEventArgs e)
     {
-        if (e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: 1 } dosyalar)
-            await GoruntuAcAsync(dosyalar[0]);
+        if (e.Data?.GetData(DataFormats.FileDrop) is not string[] { Length: 1 } yollar) return;
+        if (Directory.Exists(yollar[0]))
+            await TopluTahminAsync(yollar[0]);
+        else
+            await GoruntuAcAsync(yollar[0]);
     }
 
     /// <summary>Görüntüyü doğrular, gösterir ve (model yüklüyse) sınıflandırır.</summary>

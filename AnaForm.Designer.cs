@@ -31,6 +31,17 @@ partial class AnaForm
         lblKararsiz = new Label();
         grpOlasiliklar = new GroupBox();
         tblOlasiliklar = new TableLayoutPanel();
+        tabToplu = new TabPage();
+        btnTopluSec = new Button();
+        btnTopluDurdur = new Button();
+        prgToplu = new ProgressBar();
+        lblTopluOzet = new Label();
+        lstToplu = new ListView();
+        colTopluDosya = new ColumnHeader();
+        colTopluGercek = new ColumnHeader();
+        colTopluTahmin = new ColumnHeader();
+        colTopluGuven = new ColumnHeader();
+        colTopluKararsiz = new ColumnHeader();
         tabEgitim = new TabPage();
         btnVeriKlasoruSec = new Button();
         txtVeriKlasoru = new TextBox();
@@ -54,6 +65,7 @@ partial class AnaForm
         tabTahmin.SuspendLayout();
         grpSonuc.SuspendLayout();
         grpOlasiliklar.SuspendLayout();
+        tabToplu.SuspendLayout();
         tabEgitim.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)nudTur).BeginInit();
         durumCubugu.SuspendLayout();
@@ -77,18 +89,19 @@ partial class AnaForm
         pnlSag.Location = new Point(710, 0);
         pnlSag.Name = "pnlSag";
         pnlSag.Padding = new Padding(6);
-        pnlSag.Size = new Size(390, 678);
+        pnlSag.Size = new Size(450, 678);
         pnlSag.TabIndex = 1;
         //
         // sekmeler
         //
         sekmeler.Controls.Add(tabTahmin);
+        sekmeler.Controls.Add(tabToplu);
         sekmeler.Controls.Add(tabEgitim);
         sekmeler.Dock = DockStyle.Fill;
         sekmeler.Location = new Point(6, 6);
         sekmeler.Name = "sekmeler";
         sekmeler.SelectedIndex = 0;
-        sekmeler.Size = new Size(378, 666);
+        sekmeler.Size = new Size(438, 666);
         sekmeler.TabIndex = 0;
         //
         // tabTahmin
@@ -100,7 +113,7 @@ partial class AnaForm
         tabTahmin.Location = new Point(4, 24);
         tabTahmin.Name = "tabTahmin";
         tabTahmin.Padding = new Padding(3);
-        tabTahmin.Size = new Size(370, 638);
+        tabTahmin.Size = new Size(430, 638);
         tabTahmin.TabIndex = 0;
         tabTahmin.Text = "Tahmin";
         tabTahmin.UseVisualStyleBackColor = true;
@@ -111,7 +124,7 @@ partial class AnaForm
         btnGoruntuSec.Font = new Font("Segoe UI", 10F);
         btnGoruntuSec.Location = new Point(12, 12);
         btnGoruntuSec.Name = "btnGoruntuSec";
-        btnGoruntuSec.Size = new Size(344, 40);
+        btnGoruntuSec.Size = new Size(404, 40);
         btnGoruntuSec.TabIndex = 0;
         btnGoruntuSec.Text = "🖼  Görüntü seç…";
         btnGoruntuSec.Click += btnGoruntuSec_Click;
@@ -133,7 +146,7 @@ partial class AnaForm
         grpSonuc.Controls.Add(lblKararsiz);
         grpSonuc.Location = new Point(12, 84);
         grpSonuc.Name = "grpSonuc";
-        grpSonuc.Size = new Size(344, 136);
+        grpSonuc.Size = new Size(404, 136);
         grpSonuc.TabIndex = 2;
         grpSonuc.TabStop = false;
         grpSonuc.Text = "Tahmin";
@@ -144,7 +157,7 @@ partial class AnaForm
         lblTahmin.Font = new Font("Segoe UI", 22F, FontStyle.Bold);
         lblTahmin.Location = new Point(10, 20);
         lblTahmin.Name = "lblTahmin";
-        lblTahmin.Size = new Size(324, 46);
+        lblTahmin.Size = new Size(384, 46);
         lblTahmin.TabIndex = 0;
         lblTahmin.Text = "—";
         //
@@ -154,7 +167,7 @@ partial class AnaForm
         lblGuven.Font = new Font("Segoe UI", 11F);
         lblGuven.Location = new Point(12, 70);
         lblGuven.Name = "lblGuven";
-        lblGuven.Size = new Size(322, 24);
+        lblGuven.Size = new Size(382, 24);
         lblGuven.TabIndex = 1;
         lblGuven.Text = "Güven: —";
         //
@@ -165,7 +178,7 @@ partial class AnaForm
         lblKararsiz.ForeColor = Color.FromArgb(200, 90, 0);
         lblKararsiz.Location = new Point(12, 98);
         lblKararsiz.Name = "lblKararsiz";
-        lblKararsiz.Size = new Size(322, 32);
+        lblKararsiz.Size = new Size(382, 32);
         lblKararsiz.TabIndex = 2;
         lblKararsiz.Text = "⚠ Model kararsız: en olası iki kategori birbirine çok yakın.";
         lblKararsiz.Visible = false;
@@ -177,7 +190,7 @@ partial class AnaForm
         grpOlasiliklar.Location = new Point(12, 228);
         grpOlasiliklar.Name = "grpOlasiliklar";
         grpOlasiliklar.Padding = new Padding(8);
-        grpOlasiliklar.Size = new Size(344, 398);
+        grpOlasiliklar.Size = new Size(404, 398);
         grpOlasiliklar.TabIndex = 3;
         grpOlasiliklar.TabStop = false;
         grpOlasiliklar.Text = "Tüm kategorilerin olasılıkları";
@@ -192,8 +205,105 @@ partial class AnaForm
         tblOlasiliklar.Dock = DockStyle.Fill;
         tblOlasiliklar.Location = new Point(8, 24);
         tblOlasiliklar.Name = "tblOlasiliklar";
-        tblOlasiliklar.Size = new Size(328, 366);
+        tblOlasiliklar.Size = new Size(388, 366);
         tblOlasiliklar.TabIndex = 0;
+        //
+        // tabToplu
+        //
+        tabToplu.Controls.Add(lstToplu);
+        tabToplu.Controls.Add(lblTopluOzet);
+        tabToplu.Controls.Add(prgToplu);
+        tabToplu.Controls.Add(btnTopluDurdur);
+        tabToplu.Controls.Add(btnTopluSec);
+        tabToplu.Location = new Point(4, 24);
+        tabToplu.Name = "tabToplu";
+        tabToplu.Padding = new Padding(3);
+        tabToplu.Size = new Size(430, 638);
+        tabToplu.TabIndex = 1;
+        tabToplu.Text = "Toplu tahmin";
+        tabToplu.UseVisualStyleBackColor = true;
+        //
+        // btnTopluSec
+        //
+        btnTopluSec.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        btnTopluSec.Enabled = false;
+        btnTopluSec.Font = new Font("Segoe UI", 10F);
+        btnTopluSec.Location = new Point(12, 12);
+        btnTopluSec.Name = "btnTopluSec";
+        btnTopluSec.Size = new Size(296, 40);
+        btnTopluSec.TabIndex = 0;
+        btnTopluSec.Text = "📂  Klasördeki tüm görüntüler…";
+        btnTopluSec.Click += btnTopluSec_Click;
+        //
+        // btnTopluDurdur
+        //
+        btnTopluDurdur.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnTopluDurdur.Enabled = false;
+        btnTopluDurdur.Location = new Point(314, 12);
+        btnTopluDurdur.Name = "btnTopluDurdur";
+        btnTopluDurdur.Size = new Size(102, 40);
+        btnTopluDurdur.TabIndex = 1;
+        btnTopluDurdur.Text = "■  Durdur";
+        btnTopluDurdur.Click += btnTopluDurdur_Click;
+        //
+        // prgToplu
+        //
+        prgToplu.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        prgToplu.Location = new Point(12, 60);
+        prgToplu.Name = "prgToplu";
+        prgToplu.Size = new Size(404, 16);
+        prgToplu.TabIndex = 2;
+        //
+        // lblTopluOzet
+        //
+        lblTopluOzet.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        lblTopluOzet.Location = new Point(12, 82);
+        lblTopluOzet.Name = "lblTopluOzet";
+        lblTopluOzet.Size = new Size(404, 50);
+        lblTopluOzet.TabIndex = 3;
+        lblTopluOzet.Text = "Bir klasör seçin: içindeki (ve alt klasörlerindeki) tüm görüntüler sınıflandırılır. Alt klasör adı kategori adıysa doğruluk da hesaplanır.";
+        //
+        // lstToplu — satıra tıklanınca görüntü solda gösterilir
+        //
+        lstToplu.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        lstToplu.Columns.AddRange(new ColumnHeader[] { colTopluDosya, colTopluGercek, colTopluTahmin, colTopluGuven, colTopluKararsiz });
+        lstToplu.FullRowSelect = true;
+        lstToplu.HideSelection = false;
+        lstToplu.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+        lstToplu.Location = new Point(12, 136);
+        lstToplu.MultiSelect = false;
+        lstToplu.Name = "lstToplu";
+        lstToplu.ShowItemToolTips = true;
+        lstToplu.Size = new Size(404, 490);
+        lstToplu.TabIndex = 4;
+        lstToplu.View = View.Details;
+        lstToplu.SelectedIndexChanged += lstToplu_SelectedIndexChanged;
+        //
+        // colTopluDosya
+        //
+        colTopluDosya.Text = "Dosya";
+        colTopluDosya.Width = 120;
+        //
+        // colTopluGercek
+        //
+        colTopluGercek.Text = "Gerçek";
+        colTopluGercek.Width = 72;
+        //
+        // colTopluTahmin
+        //
+        colTopluTahmin.Text = "Tahmin";
+        colTopluTahmin.Width = 76;
+        //
+        // colTopluGuven
+        //
+        colTopluGuven.Text = "Güven";
+        colTopluGuven.TextAlign = HorizontalAlignment.Right;
+        colTopluGuven.Width = 54;
+        //
+        // colTopluKararsiz
+        //
+        colTopluKararsiz.Text = "Kararsız";
+        colTopluKararsiz.Width = 56;
         //
         // tabEgitim
         //
@@ -211,8 +321,8 @@ partial class AnaForm
         tabEgitim.Location = new Point(4, 24);
         tabEgitim.Name = "tabEgitim";
         tabEgitim.Padding = new Padding(3);
-        tabEgitim.Size = new Size(370, 638);
-        tabEgitim.TabIndex = 1;
+        tabEgitim.Size = new Size(430, 638);
+        tabEgitim.TabIndex = 2;
         tabEgitim.Text = "Eğitim";
         tabEgitim.UseVisualStyleBackColor = true;
         //
@@ -221,7 +331,7 @@ partial class AnaForm
         btnVeriKlasoruSec.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         btnVeriKlasoruSec.Location = new Point(12, 12);
         btnVeriKlasoruSec.Name = "btnVeriKlasoruSec";
-        btnVeriKlasoruSec.Size = new Size(344, 32);
+        btnVeriKlasoruSec.Size = new Size(404, 32);
         btnVeriKlasoruSec.TabIndex = 0;
         btnVeriKlasoruSec.Text = "📁  Veri klasörü seç…";
         btnVeriKlasoruSec.Click += btnVeriKlasoruSec_Click;
@@ -232,7 +342,7 @@ partial class AnaForm
         txtVeriKlasoru.Location = new Point(12, 50);
         txtVeriKlasoru.Name = "txtVeriKlasoru";
         txtVeriKlasoru.PlaceholderText = "Her kategori için bir alt klasör içeren klasör";
-        txtVeriKlasoru.Size = new Size(344, 23);
+        txtVeriKlasoru.Size = new Size(404, 23);
         txtVeriKlasoru.TabIndex = 1;
         txtVeriKlasoru.TextChanged += txtVeriKlasoru_TextChanged;
         //
@@ -245,14 +355,14 @@ partial class AnaForm
         lstKlasorOzeti.Location = new Point(12, 80);
         lstKlasorOzeti.MultiSelect = false;
         lstKlasorOzeti.Name = "lstKlasorOzeti";
-        lstKlasorOzeti.Size = new Size(344, 110);
+        lstKlasorOzeti.Size = new Size(404, 110);
         lstKlasorOzeti.TabIndex = 2;
         lstKlasorOzeti.View = View.Details;
         //
         // colKategori
         //
         colKategori.Text = "Kategori (alt klasör)";
-        colKategori.Width = 220;
+        colKategori.Width = 280;
         //
         // colGoruntuSayisi
         //
@@ -266,7 +376,7 @@ partial class AnaForm
         lblKlasorDurumu.ForeColor = SystemColors.GrayText;
         lblKlasorDurumu.Location = new Point(12, 194);
         lblKlasorDurumu.Name = "lblKlasorDurumu";
-        lblKlasorDurumu.Size = new Size(344, 34);
+        lblKlasorDurumu.Size = new Size(404, 34);
         lblKlasorDurumu.TabIndex = 3;
         lblKlasorDurumu.Text = "Henüz klasör seçilmedi.";
         //
@@ -304,7 +414,7 @@ partial class AnaForm
         btnIptal.Enabled = false;
         btnIptal.Location = new Point(186, 266);
         btnIptal.Name = "btnIptal";
-        btnIptal.Size = new Size(170, 34);
+        btnIptal.Size = new Size(230, 34);
         btnIptal.TabIndex = 7;
         btnIptal.Text = "■  İptal";
         btnIptal.Click += btnIptal_Click;
@@ -317,7 +427,7 @@ partial class AnaForm
         lstIlerleme.IntegralHeight = false;
         lstIlerleme.Location = new Point(12, 308);
         lstIlerleme.Name = "lstIlerleme";
-        lstIlerleme.Size = new Size(344, 214);
+        lstIlerleme.Size = new Size(404, 214);
         lstIlerleme.TabIndex = 8;
         //
         // lblEgitimSonucu
@@ -326,7 +436,7 @@ partial class AnaForm
         lblEgitimSonucu.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         lblEgitimSonucu.Location = new Point(12, 528);
         lblEgitimSonucu.Name = "lblEgitimSonucu";
-        lblEgitimSonucu.Size = new Size(344, 56);
+        lblEgitimSonucu.Size = new Size(404, 56);
         lblEgitimSonucu.TabIndex = 9;
         //
         // btnHazirModeleDon
@@ -335,7 +445,7 @@ partial class AnaForm
         btnHazirModeleDon.Enabled = false;
         btnHazirModeleDon.Location = new Point(12, 590);
         btnHazirModeleDon.Name = "btnHazirModeleDon";
-        btnHazirModeleDon.Size = new Size(344, 34);
+        btnHazirModeleDon.Size = new Size(404, 34);
         btnHazirModeleDon.TabIndex = 10;
         btnHazirModeleDon.Text = "↺  Hazır modele dön (kendi modelimi sil)";
         btnHazirModeleDon.Click += btnHazirModeleDon_Click;
@@ -345,7 +455,7 @@ partial class AnaForm
         durumCubugu.Items.AddRange(new ToolStripItem[] { lblDurum, lblModelDurumu });
         durumCubugu.Location = new Point(0, 678);
         durumCubugu.Name = "durumCubugu";
-        durumCubugu.Size = new Size(1100, 22);
+        durumCubugu.Size = new Size(1160, 22);
         durumCubugu.TabIndex = 2;
         //
         // lblDurum
@@ -366,11 +476,11 @@ partial class AnaForm
         AllowDrop = true;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1100, 700);
+        ClientSize = new Size(1160, 700);
         Controls.Add(picGoruntu);
         Controls.Add(pnlSag);
         Controls.Add(durumCubugu);
-        MinimumSize = new Size(900, 600);
+        MinimumSize = new Size(960, 600);
         Name = "AnaForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "YMH219 — Görüntü Sınıflandırıcı (ML.NET)";
@@ -386,6 +496,7 @@ partial class AnaForm
         tabTahmin.PerformLayout();
         grpSonuc.ResumeLayout(false);
         grpOlasiliklar.ResumeLayout(false);
+        tabToplu.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)nudTur).EndInit();
         tabEgitim.ResumeLayout(false);
         tabEgitim.PerformLayout();
@@ -409,6 +520,17 @@ partial class AnaForm
     private Label lblKararsiz;
     private GroupBox grpOlasiliklar;
     private TableLayoutPanel tblOlasiliklar;
+    private TabPage tabToplu;
+    private Button btnTopluSec;
+    private Button btnTopluDurdur;
+    private ProgressBar prgToplu;
+    private Label lblTopluOzet;
+    private ListView lstToplu;
+    private ColumnHeader colTopluDosya;
+    private ColumnHeader colTopluGercek;
+    private ColumnHeader colTopluTahmin;
+    private ColumnHeader colTopluGuven;
+    private ColumnHeader colTopluKararsiz;
     private TabPage tabEgitim;
     private Button btnVeriKlasoruSec;
     private TextBox txtVeriKlasoru;
