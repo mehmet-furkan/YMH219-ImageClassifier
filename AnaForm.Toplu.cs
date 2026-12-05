@@ -7,6 +7,7 @@ namespace ImageClassifier;
 /// <summary>
 /// "Toplu tahmin" sekmesi: seçilen klasördeki tüm görüntüler arka planda sınıflandırılır,
 /// sonuçlar geldikçe listeye eklenir. Bozuk dosyalar atlanır; klasör adları kategori adıysa doğruluk hesaplanır.
+/// Sonuçlar CSV olarak kaydedilebilir (SonucDosyaServisi).
 /// </summary>
 public partial class AnaForm
 {
@@ -145,6 +146,33 @@ public partial class AnaForm
         }
     }
 
+    private void btnCsvKaydet_Click(object? sender, EventArgs e)
+    {
+        if (TopluSuruyor || _topluSonuclar.Count == 0) return;
+
+        var klasorAdi = _topluKlasor is null ? "" : "-" + Path.GetFileName(Path.TrimEndingDirectorySeparator(_topluKlasor));
+        using var dlg = new SaveFileDialog
+        {
+            Title = "Toplu tahmin sonuçlarını kaydet",
+            Filter = "CSV (Excel, ; ayırıcılı)|*.csv",
+            DefaultExt = "csv",
+            FileName = $"toplu-tahmin{klasorAdi}-{DateTime.Now:yyyyMMdd-HHmm}.csv",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            SonucDosyaServisi.CsvKaydet(dlg.FileName, _topluSonuclar);
+            lblDurum.Text = $"{_topluSonuclar.Count} satır kaydedildi: {dlg.FileName}";
+        }
+        catch (SonucDosyasiException ex)
+        {
+            HataGoster("Kaydedilemedi", "CSV kaydedilemedi: " + ex.Message,
+                $"{ex.Message}\n\n{ex.DosyaYolu}\n\nAyrıntı: {ex.InnerException?.Message}");
+        }
+    }
+
     /// <summary>Listede seçilen görüntü solda gösterilir ve "Tahmin" sekmesindeki tüm olasılıklar onunla dolar.</summary>
     private async void lstToplu_SelectedIndexChanged(object? sender, EventArgs e)
     {
@@ -156,5 +184,6 @@ public partial class AnaForm
     {
         btnTopluSec.Enabled = !TopluSuruyor && !EgitimSuruyor && _siniflandirici.Yuklendi;
         btnTopluDurdur.Enabled = TopluSuruyor && !_topluIptal!.IsCancellationRequested;
+        btnCsvKaydet.Enabled = !TopluSuruyor && _topluSonuclar.Count > 0;
     }
 }

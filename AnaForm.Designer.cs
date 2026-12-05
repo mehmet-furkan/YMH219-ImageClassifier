@@ -37,6 +37,7 @@ partial class AnaForm
         prgToplu = new ProgressBar();
         lblTopluOzet = new Label();
         lstToplu = new ListView();
+        btnCsvKaydet = new Button();
         colTopluDosya = new ColumnHeader();
         colTopluGercek = new ColumnHeader();
         colTopluTahmin = new ColumnHeader();
@@ -210,6 +211,7 @@ partial class AnaForm
         //
         // tabToplu
         //
+        tabToplu.Controls.Add(btnCsvKaydet);
         tabToplu.Controls.Add(lstToplu);
         tabToplu.Controls.Add(lblTopluOzet);
         tabToplu.Controls.Add(prgToplu);
@@ -274,10 +276,21 @@ partial class AnaForm
         lstToplu.MultiSelect = false;
         lstToplu.Name = "lstToplu";
         lstToplu.ShowItemToolTips = true;
-        lstToplu.Size = new Size(404, 490);
+        lstToplu.Size = new Size(404, 446);
         lstToplu.TabIndex = 4;
         lstToplu.View = View.Details;
         lstToplu.SelectedIndexChanged += lstToplu_SelectedIndexChanged;
+        //
+        // btnCsvKaydet
+        //
+        btnCsvKaydet.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        btnCsvKaydet.Enabled = false;
+        btnCsvKaydet.Location = new Point(12, 590);
+        btnCsvKaydet.Name = "btnCsvKaydet";
+        btnCsvKaydet.Size = new Size(404, 34);
+        btnCsvKaydet.TabIndex = 5;
+        btnCsvKaydet.Text = "💾  Sonuçları CSV'ye kaydet…";
+        btnCsvKaydet.Click += btnCsvKaydet_Click;
         //
         // colTopluDosya
         //
@@ -526,6 +539,7 @@ partial class AnaForm
     private ProgressBar prgToplu;
     private Label lblTopluOzet;
     private ListView lstToplu;
+    private Button btnCsvKaydet;
     private ColumnHeader colTopluDosya;
     private ColumnHeader colTopluGercek;
     private ColumnHeader colTopluTahmin;

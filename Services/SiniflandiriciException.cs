@@ -30,6 +30,18 @@ public class GecersizGoruntuException : SiniflandiriciException
     }
 }
 
+/// <summary>Sonuç dosyası (CSV) yazılamadı: dosya başka programda açık ya da konuma yazma izni yok.</summary>
+public class SonucDosyasiException : SiniflandiriciException
+{
+    public string DosyaYolu { get; }
+
+    public SonucDosyasiException(string dosyaYolu, string neden, Exception? ic = null)
+        : base(neden, ic)
+    {
+        DosyaYolu = dosyaYolu;
+    }
+}
+
 /// <summary>Eğitim klasörü beklenen yapıda değil (en az iki kategori klasörü, her birinde görüntü).</summary>
 public class VeriSetiException : SiniflandiriciException
 {
